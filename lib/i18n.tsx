@@ -1,0 +1,865 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+
+export type Lang = "en" | "ar";
+
+const dict = {
+  en: {
+    appName: "AI Claim Triage",
+    appTagline: "AI-powered insurance recovery validation",
+    nav: {
+      overview: "Overview",
+      queue: "Recovery Queue",
+      upload: "New Claim",
+    },
+    common: {
+      all: "All",
+      search: "Search…",
+      filter: "Filter",
+      status: "Status",
+      time: "Time",
+      type: "Type",
+      confidence: "Confidence",
+      operator: "Operator",
+      languageLabel: "Language",
+    },
+    documentAnalyser: {
+      title: "AI Claim Triage",
+      subtitle: "AI-powered insurance recovery validation with smart field mapping",
+      sectionTabs: {
+        overview: "Overview",
+        queue: "Recovery Queue",
+        upload: "New Claim",
+      },
+      kpi: {
+        p1Critical: "P1 critical claims",
+        undisputedUnpaid: "Undisputed unpaid",
+        pendingSplits: "Pending owner splits",
+        handlerProductivity: "Handler productivity",
+        totalClaims: "Total claims",
+        avgReadiness: "Avg readiness score",
+      },
+      overview: {
+        recentTitle: "Recent claims",
+        viewQueue: "View full queue",
+        bandLegend: "Readiness bands",
+      },
+      queue: {
+        title: "Recovery priority queue",
+        subtitle: "Ranked by recovery score. Highest leakage exposure first.",
+        weightsTitle: "Score composition",
+        columns: {
+          claim: "Claim",
+          score: "Recovery score",
+          aging: "Aging (days)",
+          sla: "SLA",
+          owner: "Owner",
+          action: "Action",
+        },
+        slaSupport: "Support",
+        slaCritical: "Critical",
+        actionOpen: "Open",
+        empty: "No claims in queue.",
+      },
+      claim: {
+        backToQueue: "Back to queue",
+        ref: "Reference",
+        claimant: "Claimant",
+        atFault: "At-fault party",
+        plate: "Plate",
+        chassis: "Chassis / VIN",
+        accidentDate: "Accident date",
+        reportedDate: "Reported",
+        aging: "Aging",
+        days: "days",
+        recoveryAmount: "Recovery amount",
+        invoiceAmount: "Invoice amount",
+        owner: "Handler",
+        stage: "Stage",
+        stages: {
+          intake: "Intake",
+          review: "Under review",
+          submitted: "Submitted",
+          disputed: "Disputed",
+          settled: "Settled",
+        },
+        tabs: {
+          file: "File",
+          damage: "Damage",
+          readiness: "Readiness",
+          audit: "Audit",
+        },
+      },
+      steps: {
+        s1Title: "File Builder",
+        s1Sub: "Extract & normalize",
+        s2Title: "Visual Damage",
+        s2Sub: "Photo cross-reference",
+        s3Title: "Readiness",
+        s3Sub: "Submission gate",
+        s4Title: "Audit",
+        s4Sub: "Trail & overrides",
+      },
+      file: {
+        stepLabel: "Step 1 of 4",
+        title: "AI Recovery File Builder",
+        subtitle:
+          "Each document is classified, the issuer is detected (Dubai Police / RTA / etc.), then key fields are extracted with a confidence score and a click-to-source link.",
+        criticalBadge: "Critical",
+        viewSource: "View source",
+        editValue: "Edit value",
+        save: "Save",
+        cancel: "Cancel",
+        confidence: "Confidence",
+        edited: "Edited",
+        documents: {
+          policeReport: "Police Report",
+          mulkiya: "Mulkiya",
+          invoice: "Invoice",
+          policy: "Policy",
+          claimForm: "Claim Form",
+        },
+        issuers: {
+          dubaiPolice: "Dubai Police",
+          saeed: "Saeed",
+          rafid: "Rafid",
+          moi: "MOI",
+          rta: "RTA",
+          insurer: "Insurer",
+          garage: "Garage",
+          unknown: "Unknown issuer",
+        },
+        sourcePage: "Page",
+      },
+      damage: {
+        title: "Visual damage intelligence",
+        subtitle: "Photo evidence cross-referenced against the police report and repair invoice.",
+        vehicle: "Vehicle",
+        verdictLabel: "AI verdict",
+        verdicts: {
+          supports: "Visual evidence appears to support the claimed repair scope",
+          partiallySupports: "Visual evidence partially supports the claimed repair scope",
+          doesNotSupport: "Visual evidence does not support the claimed repair scope",
+        },
+        rationale: "AI rationale",
+        imageQuality: "Image quality",
+        angleScore: "Angle score",
+        panels: "Panel cross-reference",
+        match: "Match",
+        unverified: "Unverified",
+        mismatch: "Mismatch",
+        goldenRule: "AI must never approve damage. Human handlers retain financial authority.",
+        noImages: "No damage photographs supplied for this claim.",
+      },
+      readiness: {
+        title: "Evidence readiness",
+        subtitle:
+          "Synthesized check across documents, images, and rules before counterparty submission.",
+        score: "Readiness score",
+        bandLabel: "Band",
+        bands: {
+          crimson: "Submission blocked",
+          amber: "Significant gaps",
+          yellow: "Ready with warnings",
+          sage: "Submission ready",
+        },
+        blockers: "Blockers — submission prevented",
+        warnings: "Warnings — human review required",
+        noBlockers: "No blockers detected.",
+        noWarnings: "No warnings.",
+      },
+      audit: {
+        title: "Audit trail",
+        subtitle: "Permanent record of original AI extractions and human overrides.",
+        empty: "No human edits recorded for this claim yet.",
+        columns: {
+          field: "Field",
+          original: "Original AI value",
+          final: "Final user value",
+          source: "Source",
+          editedBy: "Edited by",
+          editedAt: "Edited at",
+        },
+      },
+      upload: {
+        title: "Submit a new recovery claim",
+        subtitle:
+          "Upload police report, Mulkiya, invoice, and damage photos. The pipeline will extract, validate, and score the claim before submission.",
+        dropDocs: "Drop documents and photos here",
+        orClick: "or click to choose files",
+        formats: "PDF, PNG, JPG (multiple files supported)",
+        addFilesButton: "Choose files",
+        selectedFiles: "Selected files",
+        clear: "Clear",
+        submitButton: "Run analyser",
+        processing: "Analysing…",
+        successTitle: "Claim queued",
+        successHint:
+          "A draft claim has been created. Open it to review extracted fields, damage assessment, and readiness score.",
+        openClaim: "Open claim",
+      },
+      wizard: {
+        title: "New Claim Pipeline",
+        subtitle: "Walk through the 4 AI steps to validate and score this claim before submission.",
+        back: "Back",
+        next: "Next step",
+        submit: "Submit claim",
+        successTitle: "Claim submitted",
+        successHint: "The claim has been queued for handler action.",
+        openClaim: "Open claim",
+        startOver: "Start a new claim",
+        s1: {
+          label: "File Builder",
+          sub: "Documents → fields",
+          title: "AI Recovery File Builder",
+          description:
+            "Automate extraction from Police Reports, Mulkiyas, Invoices, and Policies — without mixing claimant and at-fault data.",
+          flow: "Upload → Classify → Detect issuer → Extract → Normalize",
+          uploadTitle: "Upload documents",
+          uploadHint: "PDF, PNG, JPG — drop police reports, Mulkiyas, invoices, policies.",
+          requiredTitle: "Required documents",
+          requiredHint: "All four are needed for a financially viable submission.",
+          queueTitle: "Files queued",
+          runButton: "Run AI Pipeline",
+          processing: "Classifying & extracting fields…",
+          doneTitle: "Extraction complete",
+          doneSubtitle:
+            "Critical fields verified at ≥95% accuracy. Review and override any value with a human-in-the-loop edit.",
+          targetsTitle: "PoC accuracy targets",
+          targetCritical: "Critical (≥95%): Police Report #, Claim #, Plate #, Chassis/VIN, Invoice Amount",
+          targetHigh: "High (≥85–90%): Accident date, at-fault insurer, fault attribution",
+          traceTitle: "Pipeline trace",
+          traceUpload: "Files uploaded",
+          traceClassify: "Classified by document type",
+          traceIssuer: "Issuer detected (Dubai Police / RTA / Garage / Insurer)",
+          traceExtract: "Extracted key fields",
+          traceNormalize: "Normalized plates, dates, VINs",
+          classificationTitle: "Document classification",
+          classificationConfidence: "classified with",
+          issuesTitle: "Review needed",
+          issuesEmpty: "All extractions meet the brief’s accuracy targets.",
+          issueFail: "Below 85% — manual review required",
+          issueWarn: "Below 95% critical bar",
+          editsBanner: "{n} field edit(s) staged — they will be saved with the claim on submit.",
+          excel: {
+            uploadTitle: "Upload claim manifest (Excel)",
+            uploadHint:
+              "Drop the insurance company's Excel template — Fast Track or Standard format. Each row is one expected claim.",
+            dropHint: "Drop an .xlsx here, or click to choose",
+            formats: ".xlsx, .xls, .csv",
+            parsing: "Parsing workbook…",
+            loadedTitle: "Manifest loaded",
+            replace: "Replace",
+            totalRows: "Claims",
+            fastTrackRows: "Fast Track",
+            standardRows: "Standard",
+            tagFastTrack: "Fast Track",
+            tagStandard: "Standard",
+            colClaim: "Claim #",
+            colPolicy: "Policy #",
+            colPlate: "Plate",
+            colVehicle: "Vehicle",
+            colDate: "Date",
+            colInsurer: "Insurer",
+            colSource: "Source",
+            sectionTitle: "1. Claim manifest",
+            sectionPdfTitle: "2. Documents",
+            sectionMatchTitle: "3. Manifest ↔ documents match",
+          },
+          table: {
+            empty: "No fields extracted.",
+            fields: "fields",
+            critical: "critical",
+            colKey: "Key",
+            colLabel: "Label",
+            colValue: "Value",
+            colConfidence: "Conf.",
+            colPage: "Page",
+            colCritical: "Crit.",
+          },
+          match: {
+            title: "AI cross-reference",
+            subtitle:
+              "Each manifest row matched against the extracted PDFs by Claim # → Police # → Plate.",
+            empty: "Upload at least one PDF after the Excel manifest to see match results.",
+            noDiff: "No discrepancies",
+            noDocFound: "No PDF in this batch matches this manifest row by Claim #, Police #, or Plate.",
+            allFieldsMatched: "All compared fields matched.",
+            matchedBy: "matched by",
+            fieldsMatched: "fields matched",
+            colClaim: "Claim #",
+            colStatus: "Status",
+            colRecommendation: "AI Recommendation",
+            colConfidence: "Confidence",
+            colDiscrepancies: "Discrepancies",
+            colDocument: "Document",
+            summaryMatched: "Matched",
+            summaryDiscrepancy: "Discrepancy",
+            summaryPartial: "Fallback key",
+            summaryMissing: "No document",
+            status: {
+              matched: "Matched",
+              discrepancy: "Discrepancy",
+              partialKey: "Fallback key",
+              noDocument: "No document",
+            },
+            recommendation: {
+              submit: "Submit",
+              review: "Review",
+              reject: "Reject",
+              noDocument: "Find document",
+            },
+          },
+        },
+        s2: {
+          label: "Visual Damage",
+          sub: "Photos → verdict",
+          title: "Visual Damage Intelligence",
+          description:
+            "Analyze photos to create a visual evidence profile and cross-reference against the police report and repair invoice.",
+          uploadTitle: "Upload damage photos",
+          uploadHint: "JPG, PNG, WEBP, HEIC — multiple angles preferred.",
+          queueTitle: "Photos queued",
+          runButton: "Run Damage AI",
+          processing: "Analysing damage panels…",
+          doneTitle: "Damage profiled",
+          doneSubtitle:
+            "Make/model identified, panels matched, repair scope cross-referenced against the invoice.",
+          contextTitle: "Cross-referencing against Step 1",
+          invoiceClaims: "Invoice claims",
+          noInvoiceContext:
+            "No invoice context from Step 1 — damage will be assessed in isolation.",
+          resultsTitle: "Damage analysis",
+          imageLabel: "Photo",
+          warningsTitle: "Review needed",
+          uploadAnother: "Re-run with different photos",
+          scoreMatch: "match",
+          scoreUnverified: "unverified",
+          scoreMismatch: "mismatch",
+          scoreNotOnInvoice: "not on invoice",
+          matchNotOnInvoice: "Not on invoice",
+          targetsTitle: "PoC accuracy targets",
+          targetImage: "Image quality > 90%",
+          targetAngle: "Angle > 85%",
+          targetPanel: "Major panel damage > 80%",
+          targetModel: "Make/model > 75–85%",
+          goldenRule:
+            "AI never says ‘approved’. Verdicts say evidence appears to support / partially support / not support the claimed repair scope. Handler retains financial authority.",
+        },
+        s3: {
+          label: "Readiness",
+          sub: "Submission gate",
+          title: "Evidence Readiness Check",
+          description:
+            "Synthesize documents, images, and rules to ensure the file is financially viable before counterparty submission.",
+          processing: "Running readiness rules…",
+          bandsTitle: "Readiness bands",
+          bandSage: "90–100  Submission ready",
+          bandYellow: "70–89  Ready with warnings",
+          bandAmber: "40–69  Significant gaps",
+          bandCrimson: "0–39  Submission blocked",
+          submissionStatus: "Submission status",
+          score: "Readiness score",
+          statusReady: "Submission ready",
+          statusWarn: "Ready with warnings",
+          statusBlocked: "Submission blocked",
+          submissionAllowed: "Submission allowed",
+          submissionBlocked: "Submission blocked",
+          submissionAllowedClean: "all rules passed.",
+          submissionAllowedWithWarnings: "review warnings before sending to counterparty.",
+          fixBlockersFirst: "resolve every blocker before this claim can be submitted.",
+          blockersTitle: "Blockers",
+          warningsTitle: "Warnings",
+          noIssues: "All readiness rules passed.",
+          ruleTraceTitle: "Rule trace (audit)",
+          rulesEvaluated: "evaluated",
+          rulesPassed: "passed",
+          rulesFailed: "failed",
+          rulesSkipped: "skipped",
+          mockHint:
+            "Run Steps 1 and 2 first — readiness rules need extracted fields and the damage verdict to evaluate.",
+        },
+        s4: {
+          label: "Priority",
+          sub: "Score & route",
+          title: "Recovery Priority Engine",
+          description:
+            "Rank the claim dynamically to prevent leakage, SLA breaches, and delayed cash recovery. Higher scores are prioritised first.",
+          weightsTitle: "Score composition",
+          finalScore: "Final recovery score",
+          submitHint: "Submitting will queue this claim for handler action.",
+        },
+      },
+    },
+  },
+  ar: {
+    appName: "فرز المطالبات بالذكاء الاصطناعي",
+    appTagline: "التحقق من استرداد التأمين بدعم الذكاء الاصطناعي",
+    nav: {
+      overview: "نظرة عامة",
+      queue: "قائمة الاسترداد",
+      upload: "مطالبة جديدة",
+    },
+    common: {
+      all: "الكل",
+      search: "بحث…",
+      filter: "تصفية",
+      status: "الحالة",
+      time: "الوقت",
+      type: "النوع",
+      confidence: "الثقة",
+      operator: "المشغّل",
+      languageLabel: "اللغة",
+    },
+    documentAnalyser: {
+      title: "فرز المطالبات بالذكاء الاصطناعي",
+      subtitle: "التحقق من استرداد التأمين بدعم الذكاء الاصطناعي مع تخطيط ذكي للحقول",
+      sectionTabs: {
+        overview: "نظرة عامة",
+        queue: "قائمة الاسترداد",
+        upload: "مطالبة جديدة",
+      },
+      kpi: {
+        p1Critical: "مطالبات حرجة (P1)",
+        undisputedUnpaid: "غير مدفوع وغير متنازع عليه",
+        pendingSplits: "تقسيمات معلقة",
+        handlerProductivity: "إنتاجية المعالج",
+        totalClaims: "إجمالي المطالبات",
+        avgReadiness: "متوسط جاهزية الأدلة",
+      },
+      overview: {
+        recentTitle: "أحدث المطالبات",
+        viewQueue: "عرض القائمة الكاملة",
+        bandLegend: "نطاقات الجاهزية",
+      },
+      queue: {
+        title: "قائمة أولوية الاسترداد",
+        subtitle: "مرتبة بحسب درجة الاسترداد. الأعلى مخاطرة تسرب أولاً.",
+        weightsTitle: "تركيب الدرجة",
+        columns: {
+          claim: "المطالبة",
+          score: "درجة الاسترداد",
+          aging: "العمر (أيام)",
+          sla: "اتفاقية الخدمة",
+          owner: "المسؤول",
+          action: "إجراء",
+        },
+        slaSupport: "ضمن المدة",
+        slaCritical: "حرج",
+        actionOpen: "فتح",
+        empty: "لا توجد مطالبات في القائمة.",
+      },
+      claim: {
+        backToQueue: "العودة إلى القائمة",
+        ref: "المرجع",
+        claimant: "المُطالِب",
+        atFault: "الطرف المخطئ",
+        plate: "اللوحة",
+        chassis: "رقم الهيكل",
+        accidentDate: "تاريخ الحادث",
+        reportedDate: "تاريخ البلاغ",
+        aging: "العمر",
+        days: "يومًا",
+        recoveryAmount: "مبلغ الاسترداد",
+        invoiceAmount: "قيمة الفاتورة",
+        owner: "المعالج",
+        stage: "المرحلة",
+        stages: {
+          intake: "الاستلام",
+          review: "قيد المراجعة",
+          submitted: "تم التقديم",
+          disputed: "متنازع عليها",
+          settled: "مسوّاة",
+        },
+        tabs: {
+          file: "الملف",
+          damage: "الضرر",
+          readiness: "الجاهزية",
+          audit: "التدقيق",
+        },
+      },
+      steps: {
+        s1Title: "بناء الملف",
+        s1Sub: "استخراج وتطبيع",
+        s2Title: "الضرر البصري",
+        s2Sub: "مقارنة الصور",
+        s3Title: "الجاهزية",
+        s3Sub: "بوابة التقديم",
+        s4Title: "التدقيق",
+        s4Sub: "السجل والتجاوزات",
+      },
+      file: {
+        stepLabel: "الخطوة 1 من 4",
+        title: "بناء ملف الاسترداد بالذكاء الاصطناعي",
+        subtitle:
+          "يتم تصنيف كل مستند وتحديد الجهة المُصدِرة (شرطة دبي / هيئة الطرق / إلخ)، ثم استخراج الحقول الرئيسية مع درجة ثقة ورابط مباشر للمصدر.",
+        criticalBadge: "حرج",
+        viewSource: "عرض المصدر",
+        editValue: "تعديل القيمة",
+        save: "حفظ",
+        cancel: "إلغاء",
+        confidence: "الثقة",
+        edited: "مُعدَّل",
+        documents: {
+          policeReport: "تقرير الشرطة",
+          mulkiya: "الملكية",
+          invoice: "الفاتورة",
+          policy: "البوليصة",
+          claimForm: "نموذج المطالبة",
+        },
+        issuers: {
+          dubaiPolice: "شرطة دبي",
+          saeed: "سعيد",
+          rafid: "رافد",
+          moi: "وزارة الداخلية",
+          rta: "هيئة الطرق",
+          insurer: "شركة التأمين",
+          garage: "الورشة",
+          unknown: "جهة غير معروفة",
+        },
+        sourcePage: "صفحة",
+      },
+      damage: {
+        title: "ذكاء الضرر البصري",
+        subtitle: "أدلة الصور تتم مقارنتها بتقرير الشرطة وفاتورة الإصلاح.",
+        vehicle: "المركبة",
+        verdictLabel: "حكم الذكاء الاصطناعي",
+        verdicts: {
+          supports: "تدعم الأدلة المرئية نطاق الإصلاح المطالب به",
+          partiallySupports: "تدعم الأدلة المرئية نطاق الإصلاح جزئيًا",
+          doesNotSupport: "لا تدعم الأدلة المرئية نطاق الإصلاح",
+        },
+        rationale: "تبرير الذكاء الاصطناعي",
+        imageQuality: "جودة الصورة",
+        angleScore: "درجة الزاوية",
+        panels: "مقارنة اللوحات",
+        match: "متطابق",
+        unverified: "غير مؤكد",
+        mismatch: "غير متطابق",
+        goldenRule:
+          "لا يجوز للذكاء الاصطناعي الموافقة على الضرر. يحتفظ المعالج البشري بالسلطة المالية.",
+        noImages: "لم يتم تقديم صور للضرر لهذه المطالبة.",
+      },
+      readiness: {
+        title: "جاهزية الأدلة",
+        subtitle: "فحص شامل عبر المستندات والصور والقواعد قبل التقديم للطرف المقابل.",
+        score: "درجة الجاهزية",
+        bandLabel: "النطاق",
+        bands: {
+          crimson: "تم منع التقديم",
+          amber: "ثغرات كبيرة",
+          yellow: "جاهز مع تحذيرات",
+          sage: "جاهز للتقديم",
+        },
+        blockers: "موانع — تم منع التقديم",
+        warnings: "تحذيرات — مراجعة بشرية مطلوبة",
+        noBlockers: "لا توجد موانع.",
+        noWarnings: "لا توجد تحذيرات.",
+      },
+      audit: {
+        title: "سجل التدقيق",
+        subtitle: "سجل دائم للاستخراجات الأصلية للذكاء الاصطناعي والتجاوزات البشرية.",
+        empty: "لم يتم تسجيل أي تعديلات بشرية لهذه المطالبة بعد.",
+        columns: {
+          field: "الحقل",
+          original: "القيمة الأصلية للذكاء الاصطناعي",
+          final: "القيمة النهائية للمستخدم",
+          source: "المصدر",
+          editedBy: "تم التعديل بواسطة",
+          editedAt: "وقت التعديل",
+        },
+      },
+      upload: {
+        title: "تقديم مطالبة استرداد جديدة",
+        subtitle:
+          "ارفع تقرير الشرطة، الملكية، الفاتورة، وصور الضرر. ستقوم المنصة بالاستخراج والتحقق وتسجيل المطالبة قبل التقديم.",
+        dropDocs: "أفلت المستندات والصور هنا",
+        orClick: "أو اضغط لاختيار الملفات",
+        formats: "PDF, PNG, JPG (يدعم ملفات متعددة)",
+        addFilesButton: "اختيار الملفات",
+        selectedFiles: "الملفات المحددة",
+        clear: "مسح",
+        submitButton: "تشغيل المحلل",
+        processing: "جارٍ التحليل…",
+        successTitle: "تم إدراج المطالبة",
+        successHint:
+          "تم إنشاء مسودة مطالبة. افتحها لمراجعة الحقول المستخرجة وتقييم الضرر ودرجة الجاهزية.",
+        openClaim: "فتح المطالبة",
+      },
+      wizard: {
+        title: "خط أنابيب المطالبة الجديدة",
+        subtitle: "اعبر خطوات الذكاء الاصطناعي الأربع للتحقق من المطالبة وتسجيلها قبل التقديم.",
+        back: "السابق",
+        next: "الخطوة التالية",
+        submit: "تقديم المطالبة",
+        successTitle: "تم تقديم المطالبة",
+        successHint: "تم إدراج المطالبة لاتخاذ إجراء المعالج.",
+        openClaim: "فتح المطالبة",
+        startOver: "بدء مطالبة جديدة",
+        s1: {
+          label: "بناء الملف",
+          sub: "مستندات → حقول",
+          title: "بناء ملف الاسترداد بالذكاء الاصطناعي",
+          description:
+            "أتمتة الاستخراج من تقارير الشرطة والملكيات والفواتير والبوالص — دون خلط بيانات المُطالب والطرف المخطئ.",
+          flow: "رفع → تصنيف → تحديد الجهة → استخراج → تطبيع",
+          uploadTitle: "رفع المستندات",
+          uploadHint: "PDF, PNG, JPG — أفلت تقارير الشرطة والملكيات والفواتير والبوالص.",
+          requiredTitle: "المستندات المطلوبة",
+          requiredHint: "الأربعة جميعًا مطلوبة لتقديم قابل للاسترداد ماليًا.",
+          queueTitle: "الملفات في القائمة",
+          runButton: "تشغيل خط أنابيب الذكاء الاصطناعي",
+          processing: "جارٍ التصنيف واستخراج الحقول…",
+          doneTitle: "اكتمل الاستخراج",
+          doneSubtitle: "تم التحقق من الحقول الحرجة بدقة ≥٩٥٪. راجع وعدّل أي قيمة بتجاوز بشري.",
+          targetsTitle: "أهداف دقة الإثبات",
+          targetCritical:
+            "حرج (≥٩٥٪): رقم تقرير الشرطة، رقم المطالبة، رقم اللوحة، رقم الهيكل، قيمة الفاتورة",
+          targetHigh: "عالٍ (≥٨٥–٩٠٪): تاريخ الحادث، تأمين الطرف المخطئ، تحديد الخطأ",
+          traceTitle: "تتبع خط الأنابيب",
+          traceUpload: "تم رفع الملفات",
+          traceClassify: "التصنيف حسب نوع المستند",
+          traceIssuer: "تحديد الجهة المُصدِرة (شرطة دبي / هيئة الطرق / الورشة / شركة التأمين)",
+          traceExtract: "استخراج الحقول الرئيسية",
+          traceNormalize: "تطبيع اللوحات والتواريخ وأرقام الهيكل",
+          classificationTitle: "تصنيف المستندات",
+          classificationConfidence: "صُنِّف بثقة",
+          issuesTitle: "بحاجة لمراجعة",
+          issuesEmpty: "جميع عمليات الاستخراج تلبي أهداف دقة الإيجاز.",
+          issueFail: "أقل من ٨٥٪ — مراجعة بشرية مطلوبة",
+          issueWarn: "أقل من حد ٩٥٪ الحرج",
+          editsBanner: "{n} تعديل(ات) معلّقة — ستُحفظ مع المطالبة عند التقديم.",
+          excel: {
+            uploadTitle: "رفع قائمة المطالبات (Excel)",
+            uploadHint: "أفلت قالب شركة التأمين — Fast Track أو Standard. كل صف يمثل مطالبة متوقعة.",
+            dropHint: "أفلت ملف .xlsx هنا، أو اضغط للاختيار",
+            formats: ".xlsx, .xls, .csv",
+            parsing: "جارٍ تحليل الملف…",
+            loadedTitle: "تم تحميل القائمة",
+            replace: "استبدال",
+            totalRows: "المطالبات",
+            fastTrackRows: "Fast Track",
+            standardRows: "Standard",
+            tagFastTrack: "Fast Track",
+            tagStandard: "Standard",
+            colClaim: "رقم المطالبة",
+            colPolicy: "رقم البوليصة",
+            colPlate: "اللوحة",
+            colVehicle: "المركبة",
+            colDate: "التاريخ",
+            colInsurer: "شركة التأمين",
+            colSource: "المصدر",
+            sectionTitle: "١. قائمة المطالبات",
+            sectionPdfTitle: "٢. المستندات",
+            sectionMatchTitle: "٣. مطابقة القائمة بالمستندات",
+          },
+          table: {
+            empty: "لم يتم استخراج أي حقول.",
+            fields: "حقل",
+            critical: "حرج",
+            colKey: "المفتاح",
+            colLabel: "التسمية",
+            colValue: "القيمة",
+            colConfidence: "الثقة",
+            colPage: "صفحة",
+            colCritical: "حرج",
+          },
+          match: {
+            title: "المطابقة بالذكاء الاصطناعي",
+            subtitle:
+              "تتم مطابقة كل صف في القائمة مع المستندات المستخرجة عبر رقم المطالبة ← رقم الشرطة ← اللوحة.",
+            empty: "ارفع ملف PDF واحدًا على الأقل بعد قائمة المطالبات لرؤية نتائج المطابقة.",
+            noDiff: "لا توجد فروقات",
+            noDocFound: "لا يوجد مستند PDF في هذه الدفعة يطابق صف القائمة برقم المطالبة أو رقم الشرطة أو اللوحة.",
+            allFieldsMatched: "جميع الحقول المقارنة متطابقة.",
+            matchedBy: "مطابق عبر",
+            fieldsMatched: "حقل مطابق",
+            colClaim: "رقم المطالبة",
+            colStatus: "الحالة",
+            colRecommendation: "توصية الذكاء الاصطناعي",
+            colConfidence: "الثقة",
+            colDiscrepancies: "الفروقات",
+            colDocument: "المستند",
+            summaryMatched: "مطابق",
+            summaryDiscrepancy: "فروقات",
+            summaryPartial: "مفتاح بديل",
+            summaryMissing: "بدون مستند",
+            status: {
+              matched: "مطابق",
+              discrepancy: "فروقات",
+              partialKey: "مفتاح بديل",
+              noDocument: "بدون مستند",
+            },
+            recommendation: {
+              submit: "تقديم",
+              review: "مراجعة",
+              reject: "رفض",
+              noDocument: "ابحث عن المستند",
+            },
+          },
+        },
+        s2: {
+          label: "الضرر البصري",
+          sub: "صور → حكم",
+          title: "ذكاء الضرر البصري",
+          description: "تحليل الصور لإنشاء ملف أدلة بصرية ومقارنتها بتقرير الشرطة وفاتورة الإصلاح.",
+          uploadTitle: "رفع صور الضرر",
+          uploadHint: "JPG, PNG, WEBP, HEIC — يفضّل زوايا متعددة.",
+          queueTitle: "الصور في القائمة",
+          runButton: "تشغيل ذكاء الضرر",
+          processing: "جارٍ تحليل لوحات الضرر…",
+          doneTitle: "تم تحديد الضرر",
+          doneSubtitle: "تم تحديد الصنع/الموديل، ومطابقة اللوحات، ومقارنة نطاق الإصلاح بالفاتورة.",
+          contextTitle: "المقارنة مع نتائج الخطوة الأولى",
+          invoiceClaims: "بنود الفاتورة",
+          noInvoiceContext: "لا يوجد سياق فاتورة من الخطوة الأولى — سيُقَيَّم الضرر بمعزل.",
+          resultsTitle: "تحليل الضرر",
+          imageLabel: "صورة",
+          warningsTitle: "بحاجة لمراجعة",
+          uploadAnother: "إعادة التشغيل بصور مختلفة",
+          scoreMatch: "متطابق",
+          scoreUnverified: "غير مؤكد",
+          scoreMismatch: "غير متطابق",
+          scoreNotOnInvoice: "خارج الفاتورة",
+          matchNotOnInvoice: "خارج الفاتورة",
+          targetsTitle: "أهداف دقة الإثبات",
+          targetImage: "جودة الصورة > ٩٠٪",
+          targetAngle: "الزاوية > ٨٥٪",
+          targetPanel: "ضرر اللوحات الكبير > ٨٠٪",
+          targetModel: "الصنع/الموديل > ٧٥–٨٥٪",
+          goldenRule:
+            "لا يقول الذكاء الاصطناعي ‘موافق’ أبدًا. الأحكام تشير إلى أن الأدلة تدعم / تدعم جزئيًا / لا تدعم نطاق الإصلاح. المعالج يحتفظ بالسلطة المالية.",
+        },
+        s3: {
+          label: "الجاهزية",
+          sub: "بوابة التقديم",
+          title: "فحص جاهزية الأدلة",
+          description: "تجميع المستندات والصور والقواعد للتأكد من أن الملف قابل للتقديم ماليًا.",
+          processing: "جارٍ تشغيل قواعد الجاهزية…",
+          bandsTitle: "نطاقات الجاهزية",
+          bandSage: "٩٠–١٠٠  جاهز للتقديم",
+          bandYellow: "٧٠–٨٩  جاهز مع تحذيرات",
+          bandAmber: "٤٠–٦٩  ثغرات كبيرة",
+          bandCrimson: "٠–٣٩  تم منع التقديم",
+          submissionStatus: "حالة التقديم",
+          score: "درجة الجاهزية",
+          statusReady: "جاهز للتقديم",
+          statusWarn: "جاهز مع تحذيرات",
+          statusBlocked: "تم منع التقديم",
+          submissionAllowed: "التقديم مسموح",
+          submissionBlocked: "التقديم ممنوع",
+          submissionAllowedClean: "اجتازت جميع القواعد.",
+          submissionAllowedWithWarnings: "راجع التحذيرات قبل الإرسال للطرف المقابل.",
+          fixBlockersFirst: "يجب حل كل المانعات قبل تقديم هذه المطالبة.",
+          blockersTitle: "موانع",
+          warningsTitle: "تحذيرات",
+          noIssues: "اجتازت جميع قواعد الجاهزية.",
+          ruleTraceTitle: "تتبع القواعد (تدقيق)",
+          rulesEvaluated: "تم تقييمها",
+          rulesPassed: "اجتازت",
+          rulesFailed: "فشلت",
+          rulesSkipped: "تم تخطيها",
+          mockHint:
+            "شغّل الخطوة 1 والخطوة 2 أولًا — تحتاج قواعد الجاهزية إلى الحقول المستخرجة وحكم الضرر للتقييم.",
+        },
+        s4: {
+          label: "الأولوية",
+          sub: "تسجيل وتوجيه",
+          title: "محرك أولوية الاسترداد",
+          description: "ترتيب المطالبة ديناميكيًا لمنع التسرب وخرق اتفاقية الخدمة وتأخر تحصيل النقد.",
+          weightsTitle: "تركيب الدرجة",
+          finalScore: "درجة الاسترداد النهائية",
+          submitHint: "التقديم سيُدرج هذه المطالبة لاتخاذ إجراء المعالج.",
+        },
+      },
+    },
+  },
+} as const;
+
+type DeepWiden<T> = T extends string
+  ? string
+  : T extends ReadonlyArray<infer U>
+    ? Array<DeepWiden<U>>
+    : T extends object
+      ? { -readonly [K in keyof T]: DeepWiden<T[K]> }
+      : T;
+type Dict = DeepWiden<typeof dict.en>;
+
+interface I18nCtx {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: Dict;
+  dir: "ltr" | "rtl";
+}
+
+const Ctx = createContext<I18nCtx | null>(null);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("en");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = window.localStorage.getItem("mosadad-lang") as Lang | null;
+    if (stored === "ar" || stored === "en") setLangState(stored);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
+
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    if (typeof window !== "undefined") window.localStorage.setItem("mosadad-lang", l);
+  };
+
+  const value: I18nCtx = {
+    lang,
+    setLang,
+    t: dict[lang],
+    dir: lang === "ar" ? "rtl" : "ltr",
+  };
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useI18n() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useI18n must be used inside I18nProvider");
+  return ctx;
+}
+
+export function fmtNum(n: number, lang: Lang) {
+  return new Intl.NumberFormat(lang === "ar" ? "ar-SA" : "en-US").format(n);
+}
+
+export function fmtTime(d: Date, lang: Lang) {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-SA" : "en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Riyadh",
+  }).format(d);
+}
+
+export function fmtDate(d: Date, lang: Lang) {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-SA" : "en-US", {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    timeZone: "Asia/Riyadh",
+  }).format(d);
+}
+
+export function fmtRelative(d: Date, lang: Lang) {
+  const diff = (d.getTime() - Date.now()) / 1000;
+  const rtf = new Intl.RelativeTimeFormat(lang === "ar" ? "ar-SA" : "en-US", { numeric: "auto" });
+  const abs = Math.abs(diff);
+  if (abs < 60) return rtf.format(Math.round(diff), "second");
+  if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(diff / 3600), "hour");
+  return rtf.format(Math.round(diff / 86400), "day");
+}
